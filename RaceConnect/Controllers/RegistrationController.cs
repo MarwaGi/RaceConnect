@@ -80,6 +80,11 @@ namespace RaceConnect.Controllers
             if (registration == null)
                 return NotFound("Registration not found");
 
+            // Une inscription n'est lisible que par son propriétaire ou un Admin
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (registration.UserId != userId && !User.IsInRole("Admin"))
+                return Forbid();
+
             return Ok(new
             {
                 registration.Id,
@@ -153,7 +158,7 @@ namespace RaceConnect.Controllers
                 return NotFound("Registration not found");
 
             if (registration.UserId != userId)
-                return Forbid("You are not authorized to cancel this registration");
+                return Forbid();
 
             if (registration.Event.DateTime <= DateTime.Now)
                 return BadRequest("Cannot cancel registration for past events");
