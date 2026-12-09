@@ -228,19 +228,9 @@ namespace RaceConnect.Controllers
                     eventItem.DistanceKm = eventDTO.DistanceKm.Value;
 
                 // Upload nouvelle image si fournie
+                string? previousPoster = null;
                 if (PosterFile != null)
                 {
-                    // Supprimer l'ancienne image si elle existe
-                    if (!string.IsNullOrEmpty(eventItem.Poster))
-                    {
-                        var oldFileName = Path.GetFileName(eventItem.Poster);
-                        var oldFilePath = Path.Combine(uploadPath, oldFileName);
-                        if (System.IO.File.Exists(oldFilePath))
-                        {
-                            System.IO.File.Delete(oldFilePath);
-                        }
-                    }
-
                     // Validation
                     if (PosterFile.Length > 5 * 1024 * 1024)
                         return BadRequest("File size must not exceed 5MB");
@@ -260,10 +250,19 @@ namespace RaceConnect.Controllers
                         await PosterFile.CopyToAsync(stream);
                     }
 
+                    previousPoster = eventItem.Poster;
                     eventItem.Poster = $"/uploads/{fileName}";
                 }
 
                 var result = await repository.UpdateEvent(eventItem);
+
+                // L'ancienne affiche n'est supprimée qu'après une mise à jour réussie
+                if (result && !string.IsNullOrEmpty(previousPoster))
+                {
+                    var oldFilePath = Path.Combine(uploadPath, Path.GetFileName(previousPoster));
+                    if (System.IO.File.Exists(oldFilePath))
+                        System.IO.File.Delete(oldFilePath);
+                }
 
                 return result ? Ok(new { message = "Event updated successfully" }) : BadRequest("Error updating event");
             }
