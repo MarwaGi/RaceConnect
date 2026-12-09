@@ -156,6 +156,10 @@
 
     private async Task HandleLogout()
     {
+        // Clés écrites par AuthService : sans cela la session reste ouverte
+        await JS.InvokeVoidAsync("localStorage.removeItem", "token");
+        await JS.InvokeVoidAsync("localStorage.removeItem", "role");
+        await JS.InvokeVoidAsync("localStorage.removeItem", "fullName");
         await JS.InvokeVoidAsync("localStorage.removeItem", "authToken");
         await JS.InvokeVoidAsync("localStorage.removeItem", "userRole");
         await JS.InvokeVoidAsync("localStorage.removeItem", "userName");
